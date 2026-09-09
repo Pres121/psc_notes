@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../theme/app_theme.dart';
 import '../../data/note_store.dart';
 import '../../models/note.dart';
 import '../../widgets/note_card.dart';
@@ -15,12 +16,32 @@ class LabelNotesScreen extends StatelessWidget {
     final notes = store.forLabel(label);
 
     return Scaffold(
+      backgroundColor: AppColors.background,
       appBar: AppBar(
+        backgroundColor: AppColors.background,
+        elevation: 0,
+        leading: IconButton(
+          onPressed: () => Navigator.of(context).pop(),
+          icon: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary),
+        ),
         title: Row(
           children: [
-            Icon(label.icon, size: 18, color: label.color),
-            const SizedBox(width: 8),
-            Text(label.label),
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: label.color.withValues(alpha: 0.12),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(label.icon, size: 16, color: label.color),
+            ),
+            const SizedBox(width: 10),
+            Text(
+              label.label,
+              style: const TextStyle(
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
           ],
         ),
       ),
@@ -28,7 +49,7 @@ class LabelNotesScreen extends StatelessWidget {
         child: notes.isEmpty
             ? EmptyState(
                 icon: Icons.label_off_rounded,
-                message: 'No notes with the "${label.label}" label yet.',
+                message: 'No notes under "${label.label}" yet.',
               )
             : ListView.builder(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
@@ -36,7 +57,7 @@ class LabelNotesScreen extends StatelessWidget {
                 itemBuilder: (context, index) {
                   final note = notes[index];
                   return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.only(bottom: 12),
                     child: NoteCard(
                       note: note,
                       onTap: () => Navigator.of(context).push(

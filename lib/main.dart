@@ -1,9 +1,23 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
+import 'package:psc_update_service/psc_update_service.dart';
+
 import 'theme/app_theme.dart';
 import 'data/note_store.dart';
-import 'screens/main_shell.dart';
+import 'screens/splash_screen.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Hive
+  await Hive.initFlutter();
+
+  // Initialize PSC Update Service
+  // This connects the app to the central PSC version-control backend.
+  PscUpdateService.configure(
+    baseUrl: 'https://psc-version-control.onrender.com',
+  );
+
   runApp(const PscNotesApp());
 }
 
@@ -15,7 +29,13 @@ class PscNotesApp extends StatefulWidget {
 }
 
 class _PscNotesAppState extends State<PscNotesApp> {
-  final _store = NoteStore();
+  late final NoteStore _store;
+
+  @override
+  void initState() {
+    super.initState();
+    _store = NoteStore();
+  }
 
   @override
   void dispose() {
@@ -30,9 +50,8 @@ class _PscNotesAppState extends State<PscNotesApp> {
       child: MaterialApp(
         title: 'PSC Notes',
         debugShowCheckedModeBanner: false,
-        theme: AppTheme.dark,
-        themeMode: ThemeMode.dark,
-        home: const MainShell(),
+        theme: AppTheme.light,
+        home: const SplashScreen(),
       ),
     );
   }

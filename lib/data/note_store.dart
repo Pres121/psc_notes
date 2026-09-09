@@ -1,14 +1,73 @@
 import 'package:flutter/material.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import '../models/note.dart';
 
-/// Holds all notes in memory and notifies listeners when they change.
-/// Seeded with a few example notes so the app isn't empty on first run.
+/// Holds all notes in memory and persists them to Hive local storage.
+/// Users start completely fresh with zero default data on first install.
 class NoteStore extends ChangeNotifier {
+  static const String boxName = 'psc_notes_box';
+  Box<dynamic>? _box;
   final List<Note> _notes = [];
-  int _nextId = 1;
+  String _displayName = '';
+  bool _isInitialized = false;
+
+  bool get isInitialized => _isInitialized;
+  String get displayName => _displayName;
 
   NoteStore() {
-    _seedExamples();
+    _initHive();
+  }
+
+  Future<void> _initHive() async {
+    try {
+      if (Hive.isBoxOpen(boxName)) {
+        _box = Hive.box<dynamic>(boxName);
+      } else {
+        _box = await Hive.openBox<dynamic>(boxName);
+      }
+      _loadFromBox();
+    } catch (e) {
+      debugPrint('Error initializing Hive box: $e');
+    } finally {
+      _isInitialized = true;
+      notifyListeners();
+    }
+  }
+
+  void _loadFromBox() {
+    _notes.clear();
+    if (_box != null) {
+      final nameVal = _box!.get('settings_display_name');
+      if (nameVal is String) {
+        _displayName = nameVal;
+      }
+
+      for (var key in _box!.keys) {
+        if (key == 'settings_display_name') continue;
+        final value = _box!.get(key);
+        if (value is Map) {
+          try {
+            _notes.add(Note.fromMap(value));
+          } catch (e) {
+            debugPrint('Error parsing note from Hive: $e');
+          }
+        }
+      }
+    }
+  }
+
+  void updateDisplayName(String newName) {
+    _displayName = newName.trim();
+    _box?.put('settings_display_name', _displayName);
+    notifyListeners();
+  }
+
+  void _saveNoteToBox(Note note) {
+    _box?.put(note.id, note.toMap());
+  }
+
+  void _deleteNoteFromBox(String id) {
+    _box?.delete(id);
   }
 
   List<Note> get all => List.unmodifiable(_notes);
@@ -49,6 +108,7 @@ class NoteStore extends ChangeNotifier {
 
   void addNote(Note note) {
     _notes.add(note);
+    _saveNoteToBox(note);
     notifyListeners();
   }
 
@@ -56,12 +116,14 @@ class NoteStore extends ChangeNotifier {
     final index = _notes.indexWhere((n) => n.id == updated.id);
     if (index != -1) {
       _notes[index] = updated;
+      _saveNoteToBox(updated);
       notifyListeners();
     }
   }
 
   void deleteNote(String id) {
     _notes.removeWhere((n) => n.id == id);
+    _deleteNoteFromBox(id);
     notifyListeners();
   }
 
@@ -69,59 +131,16 @@ class NoteStore extends ChangeNotifier {
     final index = _notes.indexWhere((n) => n.id == id);
     if (index != -1) {
       _notes[index].pinned = !_notes[index].pinned;
+      _saveNoteToBox(_notes[index]);
       notifyListeners();
     }
   }
 
-  String newId() => '${_nextId++}';
-
-  void _seedExamples() {
-    _notes.addAll([
-      Note(
-        id: newId(),
-        title: 'Welcome to PSC Notes',
-        content:
-            'Tap the + button to add a new note. Tap any note to open '
-            'and edit it. Long note titles and content are trimmed to a '
-            'short preview in the list.',
-        label: NoteLabel.ideas,
-        pinned: true,
-        createdAt: DateTime.now().subtract(const Duration(days: 1)),
-        updatedAt: DateTime.now().subtract(const Duration(hours: 2)),
-      ),
-      Note(
-        id: newId(),
-        title: 'Grocery list',
-        content: 'Milk, eggs, bread, coffee, spinach, chicken breast.',
-        label: NoteLabel.personal,
-        createdAt: DateTime.now().subtract(const Duration(days: 2)),
-        updatedAt: DateTime.now().subtract(const Duration(days: 2)),
-      ),
-      Note(
-        id: newId(),
-        title: 'Q3 planning notes',
-        content:
-            'Follow up with the design team about the new onboarding '
-            'flow. Review budget numbers before Friday\'s meeting.',
-        label: NoteLabel.work,
-        createdAt: DateTime.now().subtract(const Duration(days: 3)),
-        updatedAt: DateTime.now().subtract(const Duration(days: 1)),
-      ),
-      Note(
-        id: newId(),
-        title: 'Renew car insurance',
-        content: 'Policy expires end of month — call before the 28th.',
-        label: NoteLabel.important,
-        createdAt: DateTime.now().subtract(const Duration(days: 5)),
-        updatedAt: DateTime.now().subtract(const Duration(days: 5)),
-      ),
-    ]);
-  }
+  String newId() => DateTime.now().millisecondsSinceEpoch.toString();
 }
 
 /// Makes a [NoteStore] available to the widget tree and rebuilds
-/// dependents whenever it changes — a minimal stand-in for a state
-/// management package.
+/// dependents whenever it changes.
 class NoteProvider extends InheritedNotifier<NoteStore> {
   const NoteProvider({
     super.key,

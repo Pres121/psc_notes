@@ -14,16 +14,25 @@ class LabelsScreen extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-            child: Text('Labels', style: Theme.of(context).textTheme.headlineMedium),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+            child: Text(
+              'Labels',
+              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.textPrimary,
+                  ),
+            ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
             child: Text(
-              'Browse your notes by label.',
-              style: Theme.of(context).textTheme.bodyMedium,
+              'Organize and filter your notes by category.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
             ),
           ),
           Expanded(
@@ -32,15 +41,25 @@ class LabelsScreen extends StatelessWidget {
               crossAxisCount: 2,
               mainAxisSpacing: 14,
               crossAxisSpacing: 14,
-              childAspectRatio: 1.25,
+              childAspectRatio: 1.15,
               children: NoteLabel.values.map((label) {
                 final count = store.countForLabel(label);
                 return _LabelCard(
                   label: label,
                   count: count,
                   onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => LabelNotesScreen(label: label),
+                    PageRouteBuilder(
+                      pageBuilder: (_, __, ___) => LabelNotesScreen(label: label),
+                      transitionsBuilder:
+                          (context, animation, secondaryAnimation, child) {
+                        return FadeTransition(
+                          opacity: CurvedAnimation(
+                            parent: animation,
+                            curve: Curves.easeOut,
+                          ),
+                          child: child,
+                        );
+                      },
                     ),
                   ),
                 );
@@ -53,52 +72,104 @@ class LabelsScreen extends StatelessWidget {
   }
 }
 
-class _LabelCard extends StatelessWidget {
+class _LabelCard extends StatefulWidget {
   final NoteLabel label;
   final int count;
   final VoidCallback onTap;
 
-  const _LabelCard({required this.label, required this.count, required this.onTap});
+  const _LabelCard({
+    required this.label,
+    required this.count,
+    required this.onTap,
+  });
+
+  @override
+  State<_LabelCard> createState() => _LabelCardState();
+}
+
+class _LabelCardState extends State<_LabelCard> {
+  bool _isPressed = false;
 
   @override
   Widget build(BuildContext context) {
-    final color = label.color;
+    final color = widget.label.color;
 
-    return Material(
-      color: Colors.transparent,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(22),
-        onTap: onTap,
-        splashColor: color.withValues(alpha: 0.08),
-        highlightColor: color.withValues(alpha: 0.04),
+    return GestureDetector(
+      onTapDown: (_) => setState(() => _isPressed = true),
+      onTapUp: (_) => setState(() => _isPressed = false),
+      onTapCancel: () => setState(() => _isPressed = false),
+      onTap: widget.onTap,
+      child: AnimatedScale(
+        scale: _isPressed ? 0.96 : 1.0,
+        duration: const Duration(milliseconds: 120),
         child: Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: AppColors.divider),
+            border: Border.all(color: color.withValues(alpha: 0.25)),
+            boxShadow: [
+              ...cardShadow(),
+              BoxShadow(
+                color: color.withValues(alpha: 0.06),
+                blurRadius: 16,
+                offset: const Offset(0, 4),
+              ),
+            ],
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Container(
-                height: 44,
-                width: 44,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(14),
-                  boxShadow: glowShadow(color, opacity: 0.16),
-                ),
-                child: Icon(label.icon, color: color, size: 22),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Container(
+                    height: 42,
+                    width: 42,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(widget.label.icon, color: color, size: 22),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      '${widget.count}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: color,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const Spacer(),
-              Text(label.label, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 8),
+              Text(
+                widget.label.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15.5,
+                    ),
+              ),
               const SizedBox(height: 2),
               Text(
-                '$count note${count == 1 ? '' : 's'}',
-                style: Theme.of(context).textTheme.bodyMedium,
+                '${widget.count} ${widget.count == 1 ? "note" : "notes"}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      fontSize: 12,
+                      color: AppColors.textMuted,
+                    ),
               ),
             ],
           ),

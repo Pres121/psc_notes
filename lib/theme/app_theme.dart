@@ -2,45 +2,52 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Central place for all colors, spacing and text styles used across the
-/// app — same dark, green-accented language as PSC Calculator and PSC
-/// Calendar.
+/// app — fresh White & Emerald Green aesthetic.
 class AppColors {
   AppColors._();
 
-  static const Color primary = Color(0xFF2ED573);
-  static const Color primaryDark = Color(0xFF1FAE5C);
+  // Primary Emerald Accent Palette
+  static const Color primary = Color(0xFF00B865);
+  static const Color primaryDark = Color(0xFF008E4E);
+  static const Color primaryLight = Color(0xFFE6F9F0);
+  static const Color primarySubtle = Color(0xFFD1FAE5);
 
-  static const Color background = Color(0xFF0B0E10);
-  static const Color surface = Color(0xFF15181B);
-  static const Color surfaceRaised = Color(0xFF1D2124);
-  static const Color surfaceField = Color(0xFF121517);
+  // Background & Surfaces (White & Soft Slate/Mint)
+  static const Color background = Color(0xFFF8FAF9);
+  static const Color surface = Color(0xFFFFFFFF);
+  static const Color surfaceRaised = Color(0xFFFFFFFF);
+  static const Color surfaceField = Color(0xFFF1F5F3);
+  static const Color surfaceBorder = Color(0xFFE2E8F0);
 
-  static const Color textPrimary = Color(0xFFF4F6F7);
-  static const Color textSecondary = Color(0xFF9CA3A9);
-  static const Color textMuted = Color(0xFF676D73);
+  // Text Colors
+  static const Color textPrimary = Color(0xFF0F172A);
+  static const Color textSecondary = Color(0xFF475569);
+  static const Color textMuted = Color(0xFF94A3B8);
 
-  static const Color divider = Color(0xFF23272B);
-  static const Color error = Color(0xFFFF6B6B);
+  // Borders & Accents
+  static const Color divider = Color(0xFFE2E8F0);
+  static const Color error = Color(0xFFEF4444);
 
-  // Note label colors — same family as the calendar app's event categories.
-  static const Color work = Color(0xFF5B9CFF);
-  static const Color personal = Color(0xFF2ED573);
-  static const Color important = Color(0xFFFFB020);
-  static const Color ideas = Color(0xFFB48CFF);
+  // Note label colors - curated for maximum legibility on light background
+  static const Color personal = Color(0xFF00B865);
+  static const Color work = Color(0xFF2563EB);
+  static const Color ideas = Color(0xFF8B5CF6);
+  static const Color important = Color(0xFFF59E0B);
 }
 
 class AppTheme {
   AppTheme._();
 
-  static ThemeData get dark {
+  static ThemeData get light {
     final base = ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
+      brightness: Brightness.light,
       colorScheme: ColorScheme.fromSeed(
         seedColor: AppColors.primary,
-        brightness: Brightness.dark,
+        brightness: Brightness.light,
         primary: AppColors.primary,
         surface: AppColors.surface,
+        onSurface: AppColors.textPrimary,
       ),
       scaffoldBackgroundColor: AppColors.background,
       fontFamily: GoogleFonts.inter().fontFamily,
@@ -55,13 +62,13 @@ class AppTheme {
           color: AppColors.textPrimary,
         ),
         titleLarge: GoogleFonts.inter(
-          fontSize: 17,
+          fontSize: 18,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.2,
           color: AppColors.textPrimary,
         ),
         titleMedium: GoogleFonts.inter(
-          fontSize: 14,
+          fontSize: 15,
           fontWeight: FontWeight.w600,
           color: AppColors.textPrimary,
         ),
@@ -88,7 +95,7 @@ class AppTheme {
         centerTitle: false,
         surfaceTintColor: Colors.transparent,
         titleTextStyle: GoogleFonts.inter(
-          fontSize: 17,
+          fontSize: 18,
           fontWeight: FontWeight.w700,
           color: AppColors.textPrimary,
         ),
@@ -97,27 +104,27 @@ class AppTheme {
         filled: true,
         fillColor: AppColors.surfaceField,
         contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+            const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         hintStyle: GoogleFonts.inter(color: AppColors.textMuted, fontSize: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: AppColors.divider),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           borderSide: const BorderSide(color: AppColors.divider),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.primary, width: 1.6),
+          borderRadius: BorderRadius.circular(16),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.8),
         ),
         labelStyle: GoogleFonts.inter(color: AppColors.textSecondary),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.primary,
-          foregroundColor: const Color(0xFF06170D),
-          padding: const EdgeInsets.symmetric(vertical: 17),
+          foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 24),
           textStyle: GoogleFonts.inter(
             fontSize: 15.5,
             fontWeight: FontWeight.w700,
@@ -125,7 +132,8 @@ class AppTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(16),
           ),
-          elevation: 0,
+          elevation: 2,
+          shadowColor: AppColors.primary.withValues(alpha: 0.3),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
@@ -153,17 +161,31 @@ class AppTheme {
       iconTheme: const IconThemeData(color: AppColors.textSecondary),
     );
   }
+
+  // Alias for backward compatibility if needed
+  static ThemeData get dark => light;
 }
 
-/// Soft glow shadow used behind accent-colored elements to give the dark
-/// UI some depth instead of flat blocks of color.
-List<BoxShadow> glowShadow(Color color, {double opacity = 0.28}) {
+/// Soft glow shadow used behind accent-colored elements for elegant depth.
+List<BoxShadow> glowShadow(Color color, {double opacity = 0.22}) {
   return [
     BoxShadow(
       color: color.withValues(alpha: opacity),
-      blurRadius: 24,
-      spreadRadius: -6,
-      offset: const Offset(0, 10),
+      blurRadius: 20,
+      spreadRadius: -4,
+      offset: const Offset(0, 8),
+    ),
+  ];
+}
+
+/// Card subtle elevation shadow for light theme
+List<BoxShadow> cardShadow() {
+  return [
+    BoxShadow(
+      color: const Color(0xFF0F172A).withValues(alpha: 0.05),
+      blurRadius: 16,
+      spreadRadius: 0,
+      offset: const Offset(0, 4),
     ),
   ];
 }

@@ -89,4 +89,40 @@ class Note {
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'title': title,
+      'content': content,
+      'label': label.name,
+      'pinned': pinned,
+      'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt.toIso8601String(),
+    };
+  }
+
+  factory Note.fromMap(Map<dynamic, dynamic> map) {
+    return Note(
+      id: map['id'] as String? ?? '',
+      title: map['title'] as String? ?? '',
+      content: map['content'] as String? ?? '',
+      label: _parseLabel(map['label'] as String?),
+      pinned: map['pinned'] as bool? ?? false,
+      createdAt: map['createdAt'] != null
+          ? DateTime.tryParse(map['createdAt'] as String) ?? DateTime.now()
+          : DateTime.now(),
+      updatedAt: map['updatedAt'] != null
+          ? DateTime.tryParse(map['updatedAt'] as String) ?? DateTime.now()
+          : DateTime.now(),
+    );
+  }
+
+  static NoteLabel _parseLabel(String? name) {
+    if (name == null) return NoteLabel.personal;
+    return NoteLabel.values.firstWhere(
+      (e) => e.name == name,
+      orElse: () => NoteLabel.personal,
+    );
+  }
 }
