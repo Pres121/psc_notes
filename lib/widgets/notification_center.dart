@@ -2,10 +2,44 @@ import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
-class NotificationCenter extends StatelessWidget {
-  final List<String> notifications;
+class AppNotification {
+  final String id;
+  final String title;
+  final String? message;
+  final bool persistDismissal;
 
-  const NotificationCenter({super.key, this.notifications = const []});
+  const AppNotification({
+    required this.id,
+    required this.title,
+    this.message,
+    this.persistDismissal = false,
+  });
+}
+
+class NotificationCenter extends StatefulWidget {
+  final List<AppNotification> notifications;
+  final ValueChanged<AppNotification>? onDeleteNotification;
+
+  const NotificationCenter({
+    super.key,
+    this.notifications = const [],
+    this.onDeleteNotification,
+  });
+
+  @override
+  State<NotificationCenter> createState() => _NotificationCenterState();
+}
+
+class _NotificationCenterState extends State<NotificationCenter> {
+  late final List<AppNotification> _notifications =
+      List<AppNotification>.from(widget.notifications);
+
+  void _deleteNotification(AppNotification notification) {
+    setState(() {
+      _notifications.removeWhere((item) => item.id == notification.id);
+    });
+    widget.onDeleteNotification?.call(notification);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,18 +81,45 @@ class NotificationCenter extends StatelessWidget {
             ),
             const Divider(height: 1),
             Expanded(
-              child: notifications.isEmpty
+              child: _notifications.isEmpty
                   ? const _EmptyNotifications()
                   : ListView.separated(
                       padding: const EdgeInsets.symmetric(vertical: 8),
-                      itemCount: notifications.length,
+                      itemCount: _notifications.length,
                       separatorBuilder: (_, __) => const Divider(height: 1),
                       itemBuilder: (context, index) {
-                        final item = notifications[index];
-                        return ListTile(
-                          leading: const Icon(Icons.notifications_outlined),
-                          title: Text(item),
-                          onTap: () => Navigator.of(context).pop(),
+                        final item = _notifications[index];
+                        final body = (item.message ?? '').trim();
+                        return Dismissible(
+                          key: ValueKey<String>(item.id),
+                          background: Container(
+                            color: Colors.redAccent,
+                            alignment: Alignment.centerLeft,
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: const Icon(Icons.delete_rounded, color: Colors.white),
+                          ),
+                          secondaryBackground: Container(
+                            color: Colors.redAccent,
+                            alignment: Alignment.centerRight,
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
+                            child: const Icon(Icons.delete_rounded, color: Colors.white),
+                          ),
+                          onDismissed: (_) => _deleteNotification(item),
+                          child: Material(
+                            color: AppColors.surface,
+                            child: ListTile(
+                              leading: const Icon(Icons.notifications_outlined),
+                              title: Text(item.title),
+                              subtitle: body.isEmpty ? null : Text(body),
+                              isThreeLine: body.contains('\n'),
+                              trailing: IconButton(
+                                icon: const Icon(Icons.delete_outline_rounded),
+                                tooltip: 'Delete notification',
+                                onPressed: () => _deleteNotification(item),
+                              ),
+                              onTap: () => Navigator.of(context).pop(),
+                            ),
+                          ),
                         );
                       },
                     ),

@@ -2,12 +2,11 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:pdf/pdf.dart' as pdf;
-import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
 import '../../theme/app_theme.dart';
 import '../../data/note_store.dart';
 import '../../models/note.dart';
+import '../../utils/pdf_exporter.dart';
 
 /// Create or edit a note. Pass [existing] to edit; leave null to create.
 /// Saving happens automatically when leaving the screen via the back
@@ -197,36 +196,15 @@ class _NoteEditorScreenState extends State<NoteEditorScreen> {
   }
 
   Future<void> _exportPdf(File file) async {
-    final doc = pw.Document();
-    final title = _titleController.text.trim().isNotEmpty
-        ? _titleController.text.trim()
-        : 'Untitled Note';
-    final content = _contentController.text.trim().isEmpty
-        ? 'No content'
-        : _contentController.text.trim();
-
-    doc.addPage(
-      pw.MultiPage(
-        pageFormat: pdf.PdfPageFormat.a4,
-        build: (pw.Context context) => [
-          pw.Header(
-            level: 0,
-            child: pw.Text(
-              title,
-              style: const pw.TextStyle(fontSize: 24, fontWeight: pw.FontWeight.bold),
-            ),
-          ),
-          pw.SizedBox(height: 12),
-          pw.Text('Label: ${_label.label}'),
-          pw.SizedBox(height: 8),
-          pw.Text('Pinned: ${_pinned ? 'Yes' : 'No'}'),
-          pw.SizedBox(height: 18),
-          pw.Paragraph(text: content),
-        ],
-      ),
+    await PdfExporter.exportNoteToPdf(
+      file: file,
+      title: _titleController.text,
+      content: _contentController.text,
+      label: _label,
+      pinned: _pinned,
+      createdAt: widget.existing?.createdAt,
+      updatedAt: widget.existing?.updatedAt,
     );
-
-    await file.writeAsBytes(await doc.save());
   }
 
   String _escapeHtml(String value) {

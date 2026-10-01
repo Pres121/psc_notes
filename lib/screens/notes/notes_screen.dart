@@ -7,8 +7,13 @@ import 'note_editor_screen.dart';
 
 class NotesScreen extends StatefulWidget {
   final VoidCallback? onOpenNotifications;
+  final int notificationCount;
 
-  const NotesScreen({super.key, this.onOpenNotifications});
+  const NotesScreen({
+    super.key,
+    this.onOpenNotifications,
+    this.notificationCount = 0,
+  });
 
   @override
   State<NotesScreen> createState() => _NotesScreenState();
@@ -66,17 +71,46 @@ class _NotesScreenState extends State<NotesScreen> {
                   ),
                 ),
                 if (widget.onOpenNotifications != null) ...[
-                  IconButton(
-                    onPressed: widget.onOpenNotifications,
-                    tooltip: 'Notifications',
-                    splashRadius: 20,
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-                    icon: const Icon(
-                      Icons.notifications_none_rounded,
-                      color: AppColors.textPrimary,
-                      size: 22,
-                    ),
+                  Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      IconButton(
+                        onPressed: widget.onOpenNotifications,
+                        tooltip: 'Notifications',
+                        splashRadius: 20,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                        icon: const Icon(
+                          Icons.notifications_none_rounded,
+                          color: AppColors.textPrimary,
+                          size: 22,
+                        ),
+                      ),
+                      if (widget.notificationCount > 0)
+                        Positioned(
+                          right: 2,
+                          top: 2,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                            constraints: const BoxConstraints(minWidth: 18, minHeight: 18),
+                            decoration: BoxDecoration(
+                              color: AppColors.primary,
+                              borderRadius: BorderRadius.circular(99),
+                              border: Border.all(color: AppColors.background, width: 1.5),
+                            ),
+                            child: Text(
+                              widget.notificationCount > 99 ? '99+' : '${widget.notificationCount}',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                height: 1,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ],
                 const SizedBox(width: 8),
